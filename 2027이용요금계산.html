@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아이돌봄 이용요금 계산기 | 2027</title>
+<!-- 웹아이콘  -->
+<link rel="icon" type="image/x-icon" href="./은달이.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f3ee;--card:#fff;--primary:#2d5016;--primary-light:#4a7c28;--accent:#e8a020;--accent-light:#fef3dc;--text:#1a1a1a;--text-mid:#555;--text-light:#888;--border:#e2ddd6;--border-dark:#c8c0b4;--result-bg:#f0f7e8;--shadow:0 2px 12px rgba(0,0,0,.08);--radius:14px;--radius-sm:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:0 0 60px}
+.site-header{background:var(--primary);color:#fff;padding:0 24px;display:flex;align-items:center;gap:12px;height:56px;position:sticky;top:0;z-index:100}
+.site-header .logo{font-size:18px;font-weight:700}
+.site-header .badge{background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px}
+.nav-bar{background:var(--card);border-bottom:2px solid var(--border);padding:0 24px;display:flex;overflow-x:auto;scrollbar-width:none}
+.nav-bar::-webkit-scrollbar{display:none}
+.nav-tab{padding:14px 20px;font-size:14px;font-weight:500;color:var(--text-light);white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s}
+.nav-tab:hover{color:var(--primary)}
+.nav-tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:700}
+.main-wrap{max-width:860px;margin:0 auto;padding:32px 20px 0}
+.page-title{font-size:26px;font-weight:900;color:var(--primary);letter-spacing:-.5px;margin-bottom:6px}
+.page-sub{font-size:14px;color:var(--text-mid);margin-bottom:28px;line-height:1.6}
+.page-sub strong{color:var(--primary-light)}
+.form-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;margin-bottom:16px}
+.form-card-title{font-size:12px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.form-card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.option-group{margin-bottom:20px}
+.option-group:last-child{margin-bottom:0}
+.option-label{font-size:14px;font-weight:700;color:var(--text);margin-bottom:10px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.req{color:#e05;font-size:12px}
+.option-hint{font-size:12px;color:var(--text-light);font-weight:400}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 18px;border-radius:40px;border:1.5px solid var(--border-dark);background:#fff;font-size:14px;font-family:'Noto Sans KR',sans-serif;font-weight:500;color:var(--text-mid);cursor:pointer;transition:all .18s;user-select:none;line-height:1.4}
+.chip:hover:not(.unavailable){border-color:var(--primary-light);color:var(--primary);background:var(--result-bg)}
+.chip.selected{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+.chip.selected:hover{background:var(--primary-light);border-color:var(--primary-light)}
+.chip.unavailable{opacity:.28;cursor:not-allowed;pointer-events:none}
+.chip.warn.selected{background:#c07808;border-color:#c07808}
+.chip.long{border-radius:14px;text-align:left}
+.chip.warn:hover:not(.unavailable){border-color:#c07808;color:#7a5010;background:var(--accent-light)}
+
+/* 이용형태 카드 - 2단 그리드 */
+.usage-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.usage-card-btn{border:1.5px solid var(--border-dark);border-radius:var(--radius-sm);background:#fff;padding:16px;cursor:pointer;text-align:left;transition:all .18s;font-family:'Noto Sans KR',sans-serif}
+.usage-card-btn:hover:not(.unavailable){border-color:var(--primary-light);background:var(--result-bg)}
+.usage-card-btn.selected{border-color:var(--primary);background:var(--result-bg)}
+.usage-card-btn.selected .usage-title{color:var(--primary)}
+.usage-card-btn.unavailable{opacity:.28;cursor:not-allowed;pointer-events:none}
+.usage-icon{font-size:22px;margin-bottom:8px;display:block}
+.usage-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px}
+.usage-desc{font-size:12px;color:var(--text-light);line-height:1.5}
+
+/* 동시돌봄 인원 서브옵션 */
+.sub-option{margin-top:14px;padding:14px 16px;background:#f8f6f3;border-radius:var(--radius-sm);border:1px solid var(--border)}
+.sub-option-label{font-size:12px;font-weight:700;color:var(--text-mid);margin-bottom:10px}
+
+/* 결과 */
+.result-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border-left:5px solid var(--primary);overflow:hidden;animation:slideUp .3s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.result-header{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%);color:#fff;padding:20px 24px}
+.result-header-title{font-size:12px;font-weight:500;opacity:.75;margin-bottom:8px;letter-spacing:.5px}
+.result-tags{display:flex;flex-wrap:wrap;gap:6px}
+.result-tag{background:rgba(255,255,255,.2);border-radius:4px;padding:3px 10px;font-size:13px;font-weight:600}
+.result-tag.warn{background:rgba(232,160,32,.4)}
+.result-body{padding:24px}
+.fee-section-label{font-size:13px;font-weight:700;color:var(--primary);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.fee-section-label.multi{color:#7a5010}
+.fee-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px}
+@media(min-width:560px){.fee-grid{grid-template-columns:repeat(4,1fr)}}
+.fee-box{background:var(--result-bg);border:1.5px solid #c5e0a0;border-radius:var(--radius-sm);padding:14px 10px;text-align:center;position:relative;overflow:hidden}
+.fee-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--primary-light)}
+.fee-box-label{font-size:12px;color:var(--text-light);font-weight:600;margin-bottom:6px}
+.fee-box-amount{font-size:20px;font-weight:900;color:var(--primary);font-family:'DM Mono',monospace;letter-spacing:-.5px}
+.fee-box-unit{font-size:11px;color:var(--primary-light);margin-top:2px;font-weight:500}
+.fee-grid.multi .fee-box{background:#fff8e8;border-color:#f0c878}
+.fee-grid.multi .fee-box::before{background:var(--accent)}
+.fee-grid.multi .fee-box-amount{color:#7a5010}
+.fee-grid.multi .fee-box-unit{color:var(--accent)}
+.info-box{border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.6}
+.info-box.green{background:var(--result-bg);border:1.5px solid #c5e0a0;color:#2d5016}
+.info-box.yellow{background:var(--accent-light);border:1.5px solid #f0c060;color:#7a5010}
+.info-box.gray{background:#f8f6f3;border:1px solid var(--border-dark);color:var(--text-mid)}
+.info-box strong{font-weight:700}
+.notice{background:#f8f6f3;border:1px solid var(--border-dark);border-radius:var(--radius-sm);padding:14px 16px;margin-top:16px;font-size:12px;color:var(--text-mid);line-height:1.7}
+.notice ul{padding-left:16px}
+.notice li{margin-bottom:3px}
+.no-result{background:#fff3f3;border:1.5px solid #f0a0a0;border-radius:var(--radius);padding:28px;text-align:center;color:#b04040;font-size:14px;font-weight:600;line-height:1.7;box-shadow:var(--shadow)}
+.incomplete-prompt{text-align:center;padding:36px 20px;color:var(--text-light);font-size:14px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+.incomplete-prompt .icon{font-size:32px;margin-bottom:10px}
+.hidden{display:none}
+@media(max-width:480px){.form-card{padding:20px 16px}.result-body{padding:16px}.page-title{font-size:22px}.usage-grid{grid-template-columns:1fr}}
+
+/* ── 상단 메뉴(탭) 전환 + 안내 페이지 ── */
+.nav-tab{text-decoration:none;display:block}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.info-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 28px;margin-bottom:16px}
+.info-card h2{font-size:16px;font-weight:900;color:var(--primary);margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.info-card h2::before{content:'';width:5px;height:18px;border-radius:3px;background:var(--accent)}
+.h2-sub{font-size:12px;font-weight:500;color:var(--text-light)}
+.info-list,.num-list{list-style:none;padding:0}
+.info-list li{position:relative;padding:9px 0 9px 18px;font-size:14px;line-height:1.7;border-bottom:1px dashed var(--border)}
+.info-list li:last-child{border-bottom:none}
+.info-list li::before{content:'';position:absolute;left:2px;top:19px;width:6px;height:6px;border-radius:50%;background:var(--primary-light)}
+.info-list strong,.num-list strong{color:var(--primary)}
+.sub{display:block;margin-top:4px;font-size:13px;color:var(--text-mid)}
+.num-list{counter-reset:n}
+.num-list>li{counter-increment:n;position:relative;padding:10px 0 10px 34px;font-size:14px;line-height:1.7;border-bottom:1px dashed var(--border)}
+.num-list>li:last-child{border-bottom:none}
+.num-list>li::before{content:counter(n);position:absolute;left:0;top:12px;width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cancel-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--border);font-size:14px;line-height:1.7}
+.cancel-item:last-child{border-bottom:none}
+.cancel-badge{flex:0 0 104px;text-align:center;border-radius:20px;padding:3px 0;font-size:12px;font-weight:700;color:#fff}
+.cancel-badge.c1{background:#c9a227}
+.cancel-badge.c2{background:#e08a1e}
+.cancel-badge.c3{background:#d2552f}
+.cancel-badge.c4{background:#a62b2b}
+.ext-link{color:var(--primary-light);font-weight:700;word-break:break-all}
+.link-line{font-size:14px;line-height:1.8;color:var(--text-mid)}
+.period-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.period{border:1.5px solid #c5e0a0;background:var(--result-bg);border-radius:var(--radius-sm);padding:16px;text-align:center}
+.period-date{font-size:18px;font-weight:900;color:var(--primary);margin-bottom:6px}
+.period-desc{font-size:13px;color:var(--text-mid)}
+.faq-item{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.faq-item summary{cursor:pointer;list-style:none;padding:18px 22px;font-size:15px;font-weight:700;display:flex;gap:10px;align-items:center;line-height:1.5}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::before{content:attr(data-badge);flex:0 0 auto;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:var(--primary);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.faq-item summary::after{content:'+';margin-left:auto;font-size:20px;color:var(--text-light)}
+.faq-item[open] summary::after{content:'−'}
+.faq-body{padding:0 22px 20px;font-size:14px;line-height:1.8}
+.faq-body p{margin-bottom:10px}
+.faq-body p:last-child{margin-bottom:0}
+.ox{display:flex;gap:10px;align-items:flex-start;border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;font-size:14px;line-height:1.7}
+.ox-tag{flex:0 0 auto;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:700;color:#fff;margin-top:2px}
+.ox.ok{background:var(--result-bg);border:1.5px solid #c5e0a0}
+.ox.ok .ox-tag{background:var(--primary-light)}
+.ox.no{background:#fff3f3;border:1.5px solid #f0b8b8}
+.ox.no .ox-tag{background:#c04040}
+.ox.plain{background:#f8f6f3;border:1px solid var(--border-dark)}
+.ox.plain .ox-tag{background:#888}
+.point{background:var(--accent-light);border:1.5px solid #f0c060;border-radius:var(--radius-sm);padding:12px 14px;color:#7a5010;font-weight:500}
+.note{font-size:13px;color:var(--text-mid);line-height:1.7;margin:4px 2px 16px}
+.msg-box{background:#f8f6f3;border:1px solid var(--border-dark);border-radius:var(--radius-sm);padding:16px 18px}
+.msg-box p{margin-bottom:8px}
+.msg-box ul{list-style:none;padding:0;margin:0 0 10px}
+.msg-box li{padding:3px 0}
+.divider-line{height:1px;background:var(--border-dark);margin:12px 0}
+@media(max-width:480px){.info-card{padding:18px 16px}.period-grid{grid-template-columns:1fr}.cancel-badge{flex-basis:92px}.faq-item summary{padding:16px}.faq-body{padding:0 16px 16px}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="logo">아이돌봄 서비스</div>
+  <div class="badge">2027</div>
+</header>
+<nav class="nav-bar">
+  <a class="nav-tab" href="#guide" data-tab="guide">서비스 안내</a>
+  <a class="nav-tab" href="#apply" data-tab="apply">신청 방법</a>
+  <a class="nav-tab active" href="#calc" data-tab="calc">이용요금 계산</a>
+  <a class="nav-tab" href="#faq" data-tab="faq">자주 묻는 질문</a>
+  <a class="nav-tab" href="#notice" data-tab="notice">공지사항</a>
+</nav>
+<div class="main-wrap tab-panel active" id="panel-calc">
+  <div class="page-title">이용요금 계산기</div>
+  <p class="page-sub">조건을 선택하시면 <strong>2027년 본인부담금</strong>을 즉시 확인할 수 있습니다.</p>
+
+  <!-- 카드 1: 서비스 조건 -->
+  <div class="form-card">
+    <div class="form-card-title">서비스 조건</div>
+    <div class="option-group">
+      <div class="option-label">가정 유형 <span class="req">*</span> <span class="option-hint">한부모가정에는 조손가정 포함</span></div>
+      <div class="chip-row">
+        <button class="chip long" data-field="family" data-value="일반가정">일반가정</button>
+        <button class="chip long" data-field="family" data-value="한부모·장애부모·장애아동·청소년부모가정">한부모·장애부모·장애아동·청소년부모가정</button>
+        <button class="chip long" data-field="family" data-value="청소년부모·한부모 0~1세 자녀">청소년부모·한부모 0~1세 자녀</button>
+      </div>
+    </div>
+    <div class="option-group">
+      <div class="option-label">서비스 유형 <span class="req">*</span></div>
+      <div class="chip-row">
+        <button class="chip" data-field="service" data-value="시간제 기본형">시간제 기본형</button>
+        <button class="chip" data-field="service" data-value="시간제 종합형">시간제 종합형</button>
+        <button class="chip" data-field="service" data-value="영아종일제">영아종일제</button>
+        <button class="chip" data-field="service" data-value="질병감염아동지원">질병감염아동지원</button>
+      </div>
+    </div>
+    <div class="option-group">
+      <div class="option-label">이용 시간대 <span class="req">*</span></div>
+      <div class="chip-row">
+        <button class="chip" data-field="time_type" data-value="평일(월~토) 주간">평일(월~토) 주간</button>
+        <button class="chip" data-field="time_type" data-value="야간·휴일">야간 · 휴일</button>
+      </div>
+    </div>
+    <div class="option-group">
+      <div class="option-label">아동 유형 <span class="req">*</span>
+        <span class="option-hint" id="child-type-hint"></span>
+      </div>
+      <div class="chip-row">
+        <button class="chip" data-field="child_type" data-value="A">A형 (취학 전)</button>
+        <button class="chip" data-field="child_type" data-value="B">B형 (취학 후)</button>
+      </div>
+    </div>
+    <div class="option-group">
+      <div class="option-label">정부지원 판정 유형 <span class="req">*</span>
+        <span class="option-hint">마형: 미판정(전액 본인부담)</span>
+      </div>
+      <div class="chip-row">
+        <button class="chip" data-field="grade" data-value="가형">가형</button>
+        <button class="chip" data-field="grade" data-value="나형">나형</button>
+        <button class="chip" data-field="grade" data-value="다형">다형</button>
+        <button class="chip" data-field="grade" data-value="라형">라형</button>
+        <button class="chip" data-field="grade" data-value="마형">마형</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 카드 2: 정부지원 적용 여부 -->
+  <div class="form-card">
+    <div class="form-card-title">정부지원시간 적용 여부</div>
+    <div class="option-group">
+      <div class="option-label">이번 이용의 정부지원 적용 여부 <span class="req">*</span>
+        <span class="option-hint">마형 등 일부 조합은 미적용으로 고정</span>
+      </div>
+      <div class="chip-row">
+        <button class="chip" data-field="gov_apply" data-value="Y">정부지원 적용</button>
+        <button class="chip warn" data-field="gov_apply" data-value="N">정부지원 미적용 (시간 소진 등)</button>
+      </div>
+      <div class="info-box gray hidden" id="gov-note" style="margin-top:12px;margin-bottom:0"></div>
+    </div>
+  </div>
+
+  <!-- 카드 3: 이용 형태 -->
+  <div class="form-card">
+    <div class="form-card-title">이용 형태</div>
+
+    <div class="option-group">
+      <div class="option-label">등록 아동 수 <span class="req">*</span>
+        <span class="option-hint">서비스에 등록된 아동 총 수</span>
+      </div>
+      <div class="chip-row">
+        <button class="chip" data-field="reg_children" data-value="1">1명</button>
+        <button class="chip" data-field="reg_children" data-value="2">2명</button>
+        <button class="chip" data-field="reg_children" data-value="3">3명</button>
+      </div>
+    </div>
+
+    <div class="option-group">
+      <div class="option-label">이용 방식 <span class="req">*</span></div>
+      <div class="usage-grid">
+        <button class="usage-card-btn" data-field="usage" data-value="single">
+          <span class="usage-icon">👶</span>
+          <div class="usage-title">1명만 이용</div>
+          <div class="usage-desc">아동 1명에 대해 서비스 이용<br>정부지원 적용 + 다자녀(2명↑ 등록) 시 10% 할인</div>
+        </button>
+        <button class="usage-card-btn" data-field="usage" data-value="simultaneous">
+          <span class="usage-icon">👶👶</span>
+          <div class="usage-title">동시 돌봄</div>
+          <div class="usage-desc">같은 날·시간·선생님이<br>2명 이상 동시에 돌봄<br>정부지원 적용 시 다자녀 10% 추가 할인</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- 동시돌봄 인원 (3명 등록 + 동시돌봄 선택 시만 표시) -->
+    <div class="sub-option hidden" id="simul-count-wrap">
+      <div class="sub-option-label">동시 돌봄 인원 <span class="req">*</span></div>
+      <div class="chip-row">
+        <button class="chip" data-field="simul_count" data-value="2">2명</button>
+        <button class="chip" data-field="simul_count" data-value="3">3명</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 결과 -->
+  <div id="result-wrapper">
+    <div class="incomplete-prompt"><div class="icon">🧮</div>위 조건을 모두 선택하면 이용요금이 자동 계산됩니다.</div>
+  </div>
+</div>
+
+
+<!-- ───────── 서비스 안내 ───────── -->
+<div class="main-wrap tab-panel" id="panel-guide">
+  <div class="page-title">서비스 안내</div>
+  <p class="page-sub">아이돌봄서비스 이용 안내</p>
+
+  <div class="info-card">
+    <h2>이용대상 및 정부지원시간</h2>
+    <ul class="info-list">
+      <li>생후 3개월 이상 ~ 12세 이하 아동</li>
+      <li>정부지원시간(연간): <strong>시간제 960시간</strong> / <strong>영아종일제 월 80~200시간</strong>
+        <span class="sub">※ 영아종일제 이용 전월까지 정부지원 판정 필수</span></li>
+      <li>정부지원시간 소진 후 전액 자부담 이용 가능</li>
+      <li>신청한 아동·시간·서비스 유형에 맞게 이용 필수</li>
+    </ul>
+  </div>
+
+  <div class="info-card">
+    <h2>서비스 종류</h2>
+    <ol class="num-list">
+      <li><strong>시간제</strong>: 기본형(돌봄·놀이·등하원 등) / 종합형(기본형 + 아동 관련 가사)</li>
+      <li><strong>영아종일제</strong>: 이유식·젖병소독·목욕·기저귀 등 영아 돌봄(가사활동 제외)</li>
+      <li><strong>질병감염아동지원</strong>: 병원 동행 및 재가 돌봄
+        <span class="sub">※ 전염성 질병 감염 시 센터에 연락</span></li>
+    </ol>
+  </div>
+
+  <div class="info-card">
+    <h2>취소 안내 <span class="h2-sub">(서비스 시작시간 기준)</span></h2>
+    <div class="cancel-item"><span class="cancel-badge c1">72시간 이내</span><span>패널티 (월 3회 이상 발생 시 이용제한)</span></div>
+    <div class="cancel-item"><span class="cancel-badge c2">24시간 이내</span><span>패널티 + 수수료 (건당 발생)</span></div>
+    <div class="cancel-item"><span class="cancel-badge c3">1시간 이내</span><span>패널티 + 수수료(건당 × 이용시간 × 50%)</span></div>
+    <div class="cancel-item"><span class="cancel-badge c4">시작시간 이후</span><span>취소 불가</span></div>
+  </div>
+
+  <div class="info-card">
+    <p class="link-line">자세한 내용은 아이돌봄서비스 홈페이지/어플에서 확인 부탁드립니다.<br>
+    홈페이지: <a class="ext-link" href="https://www.idolbom.go.kr/front/" target="_blank" rel="noopener noreferrer">https://www.idolbom.go.kr/front/</a></p>
+  </div>
+</div>
+
+<!-- ───────── 신청 방법 ───────── -->
+<div class="main-wrap tab-panel" id="panel-apply">
+  <div class="page-title">신청 방법</div>
+  <p class="page-sub">서비스 유형별 신청 방법과 정기서비스 신청 기간을 안내합니다.</p>
+
+  <div class="info-card">
+    <h2>신청 방법</h2>
+    <ul class="info-list">
+      <li><strong>정기서비스</strong>: 네이버폼 대기 → 정기 아이돌봄사 연계 후 이용</li>
+      <li><strong>단기서비스(AI)</strong>: 5일 전 ~ 4시간 전 신청</li>
+      <li><strong>긴급돌봄</strong>: 긴급하게 돌봄이 필요한 경우 신청(시작 2시간 전까지 신청 가능 / 건당 3,000원 추가)</li>
+    </ul>
+  </div>
+
+  <div class="info-card">
+    <h2>정기서비스 신청 기간</h2>
+    <div class="period-grid">
+      <div class="period"><div class="period-date">매월 1일~25일</div><div class="period-desc">당월 정기서비스 신청 가능</div></div>
+      <div class="period"><div class="period-date">매월 11일~25일</div><div class="period-desc">익월 정기서비스 신청 가능</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── 자주 묻는 질문 ───────── -->
+<div class="main-wrap tab-panel" id="panel-faq">
+  <div class="page-title">자주 묻는 질문</div>
+  <p class="page-sub">26년 「돌봄 업무 협조 - 식사 준비 및 가사활동」 아이돌봄서비스 안내</p>
+
+  <details class="faq-item" open>
+    <summary data-badge="1">식사·간식 준비(시간제 기본형 기준)</summary>
+    <div class="faq-body">
+      <div class="ox ok"><span class="ox-tag">가능한 활동</span><span>미리 준비된 식사·간식 데워주기 및 챙겨주기</span></div>
+      <div class="ox no"><span class="ox-tag">불가능한 활동</span><span>식사 조리 및 설거지, 돌봄 아동 외 부모·가족의 식사 준비</span></div>
+      <p class="point">→ 아이돌봄사가 아동 돌봄에 집중할 수 있도록 식사와 간식은 미리 준비해 주세요.</p>
+    </div>
+  </details>
+
+  <details class="faq-item" open>
+    <summary data-badge="2">돌봄 중 발생한 아동 관련 가사활동</summary>
+    <div class="faq-body">
+      <div class="ox plain"><span class="ox-tag">시간제 기본형</span><span>가사활동 미포함</span></div>
+      <div class="ox ok"><span class="ox-tag">시간제 종합형</span><span>기본 돌봄 + 돌봄 중 발생한 아동 관련 가사활동 추가</span></div>
+      <p><strong>아동 관련 가사활동 예시:</strong><br>돌봄시간 내 발생한 아동 식사 조리 및 설거지, 돌봄시간 내 발생한 아동 관련 세탁물 세탁 및 정리, 돌봄시간 내 발생한 아동 놀이공간 청소 등</p>
+    </div>
+  </details>
+
+  <p class="note">※ 자세한 서비스 내용은 아이돌봄서비스 홈페이지 또는 앱에서 확인해 주세요.</p>
+</div>
+
+<!-- ───────── 공지사항 ───────── -->
+<div class="main-wrap tab-panel" id="panel-notice">
+  <div class="page-title">공지사항</div>
+  <p class="page-sub">이용자 안내 공지입니다.</p>
+
+  <details class="faq-item" open>
+    <summary data-badge="공지">1. 이용자 방학기간 서류 제출 안내</summary>
+    <div class="faq-body">
+      <div class="msg-box">
+        <p>안녕하세요. 은평구 아이돌봄팀입니다.</p>
+        <p>겨울방학으로 인해 시설이용시간(어린이집: 9:00~16:00/ 유치원: 9:00~13:00) 동안 아이돌봄서비스를 이용하시는 경우(정기 연계 돌봄사와 일정 협의 필수) 시설미이용에 대한 증빙서류 제출 시 정부지원시간 적용이 가능하여 안내드립니다.</p>
+        <ul>
+          <li>★ 방학확인서&ensp;방학안내문 (시설명, 방학기간 명시 필수)</li>
+          <li>★ 시설미이용확인서(아동명, 미이용 날짜 및 시간, 시설장 직인 필수)</li>
+        </ul>
+        <p>서류 제출은 1:1문의글로 부탁드립니다.</p>
+        <p>감사합니다.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="faq-item" open>
+    <summary data-badge="공지">2. 정회원 승인 후 안내문자(정기서비스 대기)</summary>
+    <div class="faq-body">
+      <div class="msg-box">
+        <p>안녕하세요. 은평구 가족센터 아이돌봄팀입니다.</p>
+        <p>정회원 승인되어 정기서비스 대기 신청 작성 폼을 보내드리니 아래 링크를 통해 작성해주시기 바랍니다.</p>
+        <p>- 링크 : <a class="ext-link" href="https://naver.me/5K6dPQjQ" target="_blank" rel="noopener noreferrer">https://naver.me/5K6dPQjQ</a></p>
+        <ul>
+          <li>※ 어린이집, 유치원 시설을 이용하시는 경우 센터 1:1문의글 작성을 통해 남겨주시기 바랍니다.</li>
+          <li>※ 매달 네이버폼을 작성해주셔야 대기가 지속됩니다.</li>
+        </ul>
+        <div class="divider-line"></div>
+        <p>※ 정부지원판정 신청 안내</p>
+        <p>- 아이돌봄서비스 이용을 위한 정부지원 신청 시 아이돌봄서비스 홈페이지 및 국민행복카드와 동일한 명의로 신청 필수(신청 및 문의: 복지로 또는 거주지 관할 행정복지센터 방문 신청)</p>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+var FEE_DATA = [{"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 6715, "gov_30m": 5708, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 10070, "gov_30m": 8560, "fee_30m": 1510, "fee_1h": 3020, "fee_2h": 6040, "fee_4h": 12080}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 6715, "gov_30m": 4029, "fee_30m": 2686, "fee_1h": 5372, "fee_2h": 10744, "fee_4h": 21488}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 10070, "gov_30m": 6042, "fee_30m": 4028, "fee_1h": 8056, "fee_2h": 16112, "fee_4h": 32224}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 6715, "gov_30m": 2015, "fee_30m": 4700, "fee_1h": 9400, "fee_2h": 18800, "fee_4h": 37600}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 10070, "gov_30m": 3021, "fee_30m": 7049, "fee_1h": 14098, "fee_2h": 28196, "fee_4h": 56392}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 6715, "gov_30m": 1008, "fee_30m": 5707, "fee_1h": 11414, "fee_2h": 22828, "fee_4h": 45656}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 10070, "gov_30m": 1511, "fee_30m": 8559, "fee_1h": 17118, "fee_2h": 34236, "fee_4h": 68472}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 6715, "gov_30m": 0, "fee_30m": 6715, "fee_1h": 13430, "fee_2h": 26860, "fee_4h": 53720}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 10070, "gov_30m": 0, "fee_30m": 10070, "fee_1h": 20140, "fee_2h": 40280, "fee_4h": 80560}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 5036, "gov_30m": 4281, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 7552, "gov_30m": 6420, "fee_30m": 1132, "fee_1h": 2264, "fee_2h": 4528, "fee_4h": 9056}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 5036, "gov_30m": 3022, "fee_30m": 2014, "fee_1h": 4028, "fee_2h": 8056, "fee_4h": 16112}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 7552, "gov_30m": 4532, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 5036, "gov_30m": 1511, "fee_30m": 3525, "fee_1h": 7050, "fee_2h": 14100, "fee_4h": 28200}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 7552, "gov_30m": 2266, "fee_30m": 5286, "fee_1h": 10572, "fee_2h": 21144, "fee_4h": 42288}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 5036, "gov_30m": 756, "fee_30m": 4280, "fee_1h": 8560, "fee_2h": 17120, "fee_4h": 34240}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 7552, "gov_30m": 1133, "fee_30m": 6419, "fee_1h": 12838, "fee_2h": 25676, "fee_4h": 51352}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 5036, "gov_30m": 0, "fee_30m": 5036, "fee_1h": 10072, "fee_2h": 20144, "fee_4h": 40288}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 7552, "gov_30m": 0, "fee_30m": 7552, "fee_1h": 15104, "fee_2h": 30208, "fee_4h": 60416}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 4476, "gov_30m": 3805, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 6713, "gov_30m": 5707, "fee_30m": 1006, "fee_1h": 2012, "fee_2h": 4024, "fee_4h": 8048}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 4476, "gov_30m": 2686, "fee_30m": 1790, "fee_1h": 3580, "fee_2h": 7160, "fee_4h": 14320}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 6713, "gov_30m": 4028, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 4476, "gov_30m": 1343, "fee_30m": 3133, "fee_1h": 6266, "fee_2h": 12532, "fee_4h": 25064}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 6713, "gov_30m": 2014, "fee_30m": 4699, "fee_1h": 9398, "fee_2h": 18796, "fee_4h": 37592}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 4476, "gov_30m": 672, "fee_30m": 3804, "fee_1h": 7608, "fee_2h": 15216, "fee_4h": 30432}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 6713, "gov_30m": 1007, "fee_30m": 5706, "fee_1h": 11412, "fee_2h": 22824, "fee_4h": 45648}, {"family": "일반가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 4476, "gov_30m": 0, "fee_30m": 4476, "fee_1h": 8952, "fee_2h": 17904, "fee_4h": 35808}, {"family": "일반가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 6713, "gov_30m": 0, "fee_30m": 6713, "fee_1h": 13426, "fee_2h": 26852, "fee_4h": 53704}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 6715, "gov_30m": 5708, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 10070, "gov_30m": 8560, "fee_30m": 1510, "fee_1h": 3020, "fee_2h": 6040, "fee_4h": 12080}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 6715, "gov_30m": 4029, "fee_30m": 2686, "fee_1h": 5372, "fee_2h": 10744, "fee_4h": 21488}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 10070, "gov_30m": 6042, "fee_30m": 4028, "fee_1h": 8056, "fee_2h": 16112, "fee_4h": 32224}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 6715, "gov_30m": 2015, "fee_30m": 4700, "fee_1h": 9400, "fee_2h": 18800, "fee_4h": 37600}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 10070, "gov_30m": 3021, "fee_30m": 7049, "fee_1h": 14098, "fee_2h": 28196, "fee_4h": 56392}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 6715, "gov_30m": 1008, "fee_30m": 5707, "fee_1h": 11414, "fee_2h": 22828, "fee_4h": 45656}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 10070, "gov_30m": 1511, "fee_30m": 8559, "fee_1h": 17118, "fee_2h": 34236, "fee_4h": 68472}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 6715, "gov_30m": 0, "fee_30m": 6715, "fee_1h": 13430, "fee_2h": 26860, "fee_4h": 53720}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 10070, "gov_30m": 0, "fee_30m": 10070, "fee_1h": 20140, "fee_2h": 40280, "fee_4h": 80560}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 5036, "gov_30m": 4281, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 7552, "gov_30m": 6420, "fee_30m": 1132, "fee_1h": 2264, "fee_2h": 4528, "fee_4h": 9056}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 5036, "gov_30m": 3022, "fee_30m": 2014, "fee_1h": 4028, "fee_2h": 8056, "fee_4h": 16112}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 7552, "gov_30m": 4532, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 5036, "gov_30m": 1511, "fee_30m": 3525, "fee_1h": 7050, "fee_2h": 14100, "fee_4h": 28200}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 7552, "gov_30m": 2266, "fee_30m": 5286, "fee_1h": 10572, "fee_2h": 21144, "fee_4h": 42288}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 5036, "gov_30m": 756, "fee_30m": 4280, "fee_1h": 8560, "fee_2h": 17120, "fee_4h": 34240}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 7552, "gov_30m": 1133, "fee_30m": 6419, "fee_1h": 12838, "fee_2h": 25676, "fee_4h": 51352}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 5036, "gov_30m": 0, "fee_30m": 5036, "fee_1h": 10072, "fee_2h": 20144, "fee_4h": 40288}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 7552, "gov_30m": 0, "fee_30m": 7552, "fee_1h": 15104, "fee_2h": 30208, "fee_4h": 60416}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 4476, "gov_30m": 3805, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 6713, "gov_30m": 5707, "fee_30m": 1006, "fee_1h": 2012, "fee_2h": 4024, "fee_4h": 8048}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 4476, "gov_30m": 2686, "fee_30m": 1790, "fee_1h": 3580, "fee_2h": 7160, "fee_4h": 14320}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 6713, "gov_30m": 4028, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 4476, "gov_30m": 1343, "fee_30m": 3133, "fee_1h": 6266, "fee_2h": 12532, "fee_4h": 25064}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 6713, "gov_30m": 2014, "fee_30m": 4699, "fee_1h": 9398, "fee_2h": 18796, "fee_4h": 37592}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 4476, "gov_30m": 672, "fee_30m": 3804, "fee_1h": 7608, "fee_2h": 15216, "fee_4h": 30432}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 6713, "gov_30m": 1007, "fee_30m": 5706, "fee_1h": 11412, "fee_2h": 22824, "fee_4h": 45648}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 4476, "gov_30m": 0, "fee_30m": 4476, "fee_1h": 8952, "fee_2h": 17904, "fee_4h": 35808}, {"family": "일반가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 6713, "gov_30m": 0, "fee_30m": 6713, "fee_1h": 13426, "fee_2h": 26852, "fee_4h": 53704}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 8725, "gov_30m": 5708, "fee_30m": 3017, "fee_1h": 6034, "fee_2h": 12068, "fee_4h": 24136}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 13085, "gov_30m": 8560, "fee_30m": 4525, "fee_1h": 9050, "fee_2h": 18100, "fee_4h": 36200}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 8725, "gov_30m": 4029, "fee_30m": 4696, "fee_1h": 9392, "fee_2h": 18784, "fee_4h": 37568}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 13085, "gov_30m": 6042, "fee_30m": 7043, "fee_1h": 14086, "fee_2h": 28172, "fee_4h": 56344}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 8725, "gov_30m": 2015, "fee_30m": 6710, "fee_1h": 13420, "fee_2h": 26840, "fee_4h": 53680}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 13085, "gov_30m": 3021, "fee_30m": 10064, "fee_1h": 20128, "fee_2h": 40256, "fee_4h": 80512}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 8725, "gov_30m": 1008, "fee_30m": 7717, "fee_1h": 15434, "fee_2h": 30868, "fee_4h": 61736}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 13085, "gov_30m": 1511, "fee_30m": 11574, "fee_1h": 23148, "fee_2h": 46296, "fee_4h": 92592}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 8725, "gov_30m": 0, "fee_30m": 8725, "fee_1h": 17450, "fee_2h": 34900, "fee_4h": 69800}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 13085, "gov_30m": 0, "fee_30m": 13085, "fee_1h": 26170, "fee_2h": 52340, "fee_4h": 104680}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 6543, "gov_30m": 4281, "fee_30m": 2262, "fee_1h": 4524, "fee_2h": 9048, "fee_4h": 18096}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 9813, "gov_30m": 6420, "fee_30m": 3393, "fee_1h": 6786, "fee_2h": 13572, "fee_4h": 27144}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 6543, "gov_30m": 3022, "fee_30m": 3521, "fee_1h": 7042, "fee_2h": 14084, "fee_4h": 28168}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 9813, "gov_30m": 4532, "fee_30m": 5281, "fee_1h": 10562, "fee_2h": 21124, "fee_4h": 42248}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 6543, "gov_30m": 1511, "fee_30m": 5032, "fee_1h": 10064, "fee_2h": 20128, "fee_4h": 40256}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 9813, "gov_30m": 2266, "fee_30m": 7547, "fee_1h": 15094, "fee_2h": 30188, "fee_4h": 60376}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 6543, "gov_30m": 756, "fee_30m": 5787, "fee_1h": 11574, "fee_2h": 23148, "fee_4h": 46296}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 9813, "gov_30m": 1133, "fee_30m": 8680, "fee_1h": 17360, "fee_2h": 34720, "fee_4h": 69440}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 6543, "gov_30m": 0, "fee_30m": 6543, "fee_1h": 13086, "fee_2h": 26172, "fee_4h": 52344}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 9813, "gov_30m": 0, "fee_30m": 9813, "fee_1h": 19626, "fee_2h": 39252, "fee_4h": 78504}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 5816, "gov_30m": 3805, "fee_30m": 2011, "fee_1h": 4022, "fee_2h": 8044, "fee_4h": 16088}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 8723, "gov_30m": 5707, "fee_30m": 3016, "fee_1h": 6032, "fee_2h": 12064, "fee_4h": 24128}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 5816, "gov_30m": 2686, "fee_30m": 3130, "fee_1h": 6260, "fee_2h": 12520, "fee_4h": 25040}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 8723, "gov_30m": 4028, "fee_30m": 4695, "fee_1h": 9390, "fee_2h": 18780, "fee_4h": 37560}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 5816, "gov_30m": 1343, "fee_30m": 4473, "fee_1h": 8946, "fee_2h": 17892, "fee_4h": 35784}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 8723, "gov_30m": 2014, "fee_30m": 6709, "fee_1h": 13418, "fee_2h": 26836, "fee_4h": 53672}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 5816, "gov_30m": 672, "fee_30m": 5144, "fee_1h": 10288, "fee_2h": 20576, "fee_4h": 41152}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 8723, "gov_30m": 1007, "fee_30m": 7716, "fee_1h": 15432, "fee_2h": 30864, "fee_4h": 61728}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 5816, "gov_30m": 0, "fee_30m": 5816, "fee_1h": 11632, "fee_2h": 23264, "fee_4h": 46528}, {"family": "일반가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 8723, "gov_30m": 0, "fee_30m": 8723, "fee_1h": 17446, "fee_2h": 34892, "fee_4h": 69784}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 8055, "gov_30m": 6847, "fee_30m": 1208, "fee_1h": 2416, "fee_2h": 4832, "fee_4h": 9664}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 12080, "gov_30m": 10268, "fee_30m": 1812, "fee_1h": 3624, "fee_2h": 7248, "fee_4h": 14496}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 8055, "gov_30m": 4833, "fee_30m": 3222, "fee_1h": 6444, "fee_2h": 12888, "fee_4h": 25776}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 12080, "gov_30m": 7248, "fee_30m": 4832, "fee_1h": 9664, "fee_2h": 19328, "fee_4h": 38656}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 8055, "gov_30m": 4028, "fee_30m": 4027, "fee_1h": 8054, "fee_2h": 16108, "fee_4h": 32216}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 12080, "gov_30m": 6040, "fee_30m": 6040, "fee_1h": 12080, "fee_2h": 24160, "fee_4h": 48320}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 8055, "gov_30m": 4028, "fee_30m": 4027, "fee_1h": 8054, "fee_2h": 16108, "fee_4h": 32216}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 12080, "gov_30m": 6040, "fee_30m": 6040, "fee_1h": 12080, "fee_2h": 24160, "fee_4h": 48320}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 8055, "gov_30m": 4028, "fee_30m": 4027, "fee_1h": 8054, "fee_2h": 16108, "fee_4h": 32216}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 12080, "gov_30m": 6040, "fee_30m": 6040, "fee_1h": 12080, "fee_2h": 24160, "fee_4h": 48320}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 6041, "gov_30m": 5135, "fee_30m": 906, "fee_1h": 1812, "fee_2h": 3624, "fee_4h": 7248}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 9060, "gov_30m": 7701, "fee_30m": 1359, "fee_1h": 2718, "fee_2h": 5436, "fee_4h": 10872}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 6041, "gov_30m": 3625, "fee_30m": 2416, "fee_1h": 4832, "fee_2h": 9664, "fee_4h": 19328}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 9060, "gov_30m": 5436, "fee_30m": 3624, "fee_1h": 7248, "fee_2h": 14496, "fee_4h": 28992}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 6041, "gov_30m": 3021, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 9060, "gov_30m": 4530, "fee_30m": 4530, "fee_1h": 9060, "fee_2h": 18120, "fee_4h": 36240}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 6041, "gov_30m": 3021, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 9060, "gov_30m": 4530, "fee_30m": 4530, "fee_1h": 9060, "fee_2h": 18120, "fee_4h": 36240}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 6041, "gov_30m": 3021, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 9060, "gov_30m": 4530, "fee_30m": 4530, "fee_1h": 9060, "fee_2h": 18120, "fee_4h": 36240}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 5370, "gov_30m": 4565, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 8053, "gov_30m": 6846, "fee_30m": 1207, "fee_1h": 2414, "fee_2h": 4828, "fee_4h": 9656}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 5370, "gov_30m": 3222, "fee_30m": 2148, "fee_1h": 4296, "fee_2h": 8592, "fee_4h": 17184}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 8053, "gov_30m": 4832, "fee_30m": 3221, "fee_1h": 6442, "fee_2h": 12884, "fee_4h": 25768}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 5370, "gov_30m": 2685, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 8053, "gov_30m": 4027, "fee_30m": 4026, "fee_1h": 8052, "fee_2h": 16104, "fee_4h": 32208}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 5370, "gov_30m": 2685, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 8053, "gov_30m": 4027, "fee_30m": 4026, "fee_1h": 8052, "fee_2h": 16104, "fee_4h": 32208}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 5370, "gov_30m": 2685, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "일반가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 8053, "gov_30m": 4027, "fee_30m": 4026, "fee_1h": 8052, "fee_2h": 16104, "fee_4h": 32208}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 6715, "gov_30m": 4029, "fee_30m": 2686, "fee_1h": 5372, "fee_2h": 10744, "fee_4h": 21488}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 10070, "gov_30m": 6042, "fee_30m": 4028, "fee_1h": 8056, "fee_2h": 16112, "fee_4h": 32224}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 6715, "gov_30m": 2015, "fee_30m": 4700, "fee_1h": 9400, "fee_2h": 18800, "fee_4h": 37600}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 10070, "gov_30m": 3021, "fee_30m": 7049, "fee_1h": 14098, "fee_2h": 28196, "fee_4h": 56392}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 6715, "gov_30m": 1008, "fee_30m": 5707, "fee_1h": 11414, "fee_2h": 22828, "fee_4h": 45656}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 10070, "gov_30m": 1511, "fee_30m": 8559, "fee_1h": 17118, "fee_2h": 34236, "fee_4h": 68472}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 6715, "gov_30m": 0, "fee_30m": 6715, "fee_1h": 13430, "fee_2h": 26860, "fee_4h": 53720}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 10070, "gov_30m": 0, "fee_30m": 10070, "fee_1h": 20140, "fee_2h": 40280, "fee_4h": 80560}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 5036, "gov_30m": 3022, "fee_30m": 2014, "fee_1h": 4028, "fee_2h": 8056, "fee_4h": 16112}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 7552, "gov_30m": 4532, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 5036, "gov_30m": 1511, "fee_30m": 3525, "fee_1h": 7050, "fee_2h": 14100, "fee_4h": 28200}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 7552, "gov_30m": 2266, "fee_30m": 5286, "fee_1h": 10572, "fee_2h": 21144, "fee_4h": 42288}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 5036, "gov_30m": 756, "fee_30m": 4280, "fee_1h": 8560, "fee_2h": 17120, "fee_4h": 34240}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 7552, "gov_30m": 1133, "fee_30m": 6419, "fee_1h": 12838, "fee_2h": 25676, "fee_4h": 51352}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 5036, "gov_30m": 0, "fee_30m": 5036, "fee_1h": 10072, "fee_2h": 20144, "fee_4h": 40288}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 7552, "gov_30m": 0, "fee_30m": 7552, "fee_1h": 15104, "fee_2h": 30208, "fee_4h": 60416}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 4476, "gov_30m": 2686, "fee_30m": 1790, "fee_1h": 3580, "fee_2h": 7160, "fee_4h": 14320}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 6713, "gov_30m": 4028, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 4476, "gov_30m": 1343, "fee_30m": 3133, "fee_1h": 6266, "fee_2h": 12532, "fee_4h": 25064}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 6713, "gov_30m": 2014, "fee_30m": 4699, "fee_1h": 9398, "fee_2h": 18796, "fee_4h": 37592}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 4476, "gov_30m": 672, "fee_30m": 3804, "fee_1h": 7608, "fee_2h": 15216, "fee_4h": 30432}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 6713, "gov_30m": 1007, "fee_30m": 5706, "fee_1h": 11412, "fee_2h": 22824, "fee_4h": 45648}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 4476, "gov_30m": 0, "fee_30m": 4476, "fee_1h": 8952, "fee_2h": 17904, "fee_4h": 35808}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 6713, "gov_30m": 0, "fee_30m": 6713, "fee_1h": 13426, "fee_2h": 26852, "fee_4h": 53704}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 6715, "gov_30m": 4029, "fee_30m": 2686, "fee_1h": 5372, "fee_2h": 10744, "fee_4h": 21488}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 10070, "gov_30m": 6042, "fee_30m": 4028, "fee_1h": 8056, "fee_2h": 16112, "fee_4h": 32224}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 6715, "gov_30m": 2015, "fee_30m": 4700, "fee_1h": 9400, "fee_2h": 18800, "fee_4h": 37600}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 10070, "gov_30m": 3021, "fee_30m": 7049, "fee_1h": 14098, "fee_2h": 28196, "fee_4h": 56392}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 6715, "gov_30m": 1008, "fee_30m": 5707, "fee_1h": 11414, "fee_2h": 22828, "fee_4h": 45656}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 10070, "gov_30m": 1511, "fee_30m": 8559, "fee_1h": 17118, "fee_2h": 34236, "fee_4h": 68472}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 6715, "gov_30m": 0, "fee_30m": 6715, "fee_1h": 13430, "fee_2h": 26860, "fee_4h": 53720}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 10070, "gov_30m": 0, "fee_30m": 10070, "fee_1h": 20140, "fee_2h": 40280, "fee_4h": 80560}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 5036, "gov_30m": 3022, "fee_30m": 2014, "fee_1h": 4028, "fee_2h": 8056, "fee_4h": 16112}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 7552, "gov_30m": 4532, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 5036, "gov_30m": 1511, "fee_30m": 3525, "fee_1h": 7050, "fee_2h": 14100, "fee_4h": 28200}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 7552, "gov_30m": 2266, "fee_30m": 5286, "fee_1h": 10572, "fee_2h": 21144, "fee_4h": 42288}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 5036, "gov_30m": 756, "fee_30m": 4280, "fee_1h": 8560, "fee_2h": 17120, "fee_4h": 34240}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 7552, "gov_30m": 1133, "fee_30m": 6419, "fee_1h": 12838, "fee_2h": 25676, "fee_4h": 51352}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 5036, "gov_30m": 0, "fee_30m": 5036, "fee_1h": 10072, "fee_2h": 20144, "fee_4h": 40288}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 7552, "gov_30m": 0, "fee_30m": 7552, "fee_1h": 15104, "fee_2h": 30208, "fee_4h": 60416}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 4476, "gov_30m": 2686, "fee_30m": 1790, "fee_1h": 3580, "fee_2h": 7160, "fee_4h": 14320}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 6713, "gov_30m": 4028, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 4476, "gov_30m": 1343, "fee_30m": 3133, "fee_1h": 6266, "fee_2h": 12532, "fee_4h": 25064}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 6713, "gov_30m": 2014, "fee_30m": 4699, "fee_1h": 9398, "fee_2h": 18796, "fee_4h": 37592}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 4476, "gov_30m": 672, "fee_30m": 3804, "fee_1h": 7608, "fee_2h": 15216, "fee_4h": 30432}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 6713, "gov_30m": 1007, "fee_30m": 5706, "fee_1h": 11412, "fee_2h": 22824, "fee_4h": 45648}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 4476, "gov_30m": 0, "fee_30m": 4476, "fee_1h": 8952, "fee_2h": 17904, "fee_4h": 35808}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 6713, "gov_30m": 0, "fee_30m": 6713, "fee_1h": 13426, "fee_2h": 26852, "fee_4h": 53704}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 8725, "gov_30m": 6044, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 13085, "gov_30m": 9063, "fee_30m": 4022, "fee_1h": 8044, "fee_2h": 16088, "fee_4h": 32176}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 8725, "gov_30m": 4029, "fee_30m": 4696, "fee_1h": 9392, "fee_2h": 18784, "fee_4h": 37568}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 13085, "gov_30m": 6042, "fee_30m": 7043, "fee_1h": 14086, "fee_2h": 28172, "fee_4h": 56344}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 8725, "gov_30m": 2015, "fee_30m": 6710, "fee_1h": 13420, "fee_2h": 26840, "fee_4h": 53680}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 13085, "gov_30m": 3021, "fee_30m": 10064, "fee_1h": 20128, "fee_2h": 40256, "fee_4h": 80512}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 8725, "gov_30m": 1008, "fee_30m": 7717, "fee_1h": 15434, "fee_2h": 30868, "fee_4h": 61736}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 13085, "gov_30m": 1511, "fee_30m": 11574, "fee_1h": 23148, "fee_2h": 46296, "fee_4h": 92592}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 8725, "gov_30m": 0, "fee_30m": 8725, "fee_1h": 17450, "fee_2h": 34900, "fee_4h": 69800}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 13085, "gov_30m": 0, "fee_30m": 13085, "fee_1h": 26170, "fee_2h": 52340, "fee_4h": 104680}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 6543, "gov_30m": 4533, "fee_30m": 2010, "fee_1h": 4020, "fee_2h": 8040, "fee_4h": 16080}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 9813, "gov_30m": 6797, "fee_30m": 3016, "fee_1h": 6032, "fee_2h": 12064, "fee_4h": 24128}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 6543, "gov_30m": 3022, "fee_30m": 3521, "fee_1h": 7042, "fee_2h": 14084, "fee_4h": 28168}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 9813, "gov_30m": 4532, "fee_30m": 5281, "fee_1h": 10562, "fee_2h": 21124, "fee_4h": 42248}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 6543, "gov_30m": 1511, "fee_30m": 5032, "fee_1h": 10064, "fee_2h": 20128, "fee_4h": 40256}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 9813, "gov_30m": 2266, "fee_30m": 7547, "fee_1h": 15094, "fee_2h": 30188, "fee_4h": 60376}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 6543, "gov_30m": 756, "fee_30m": 5787, "fee_1h": 11574, "fee_2h": 23148, "fee_4h": 46296}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 9813, "gov_30m": 1133, "fee_30m": 8680, "fee_1h": 17360, "fee_2h": 34720, "fee_4h": 69440}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 6543, "gov_30m": 0, "fee_30m": 6543, "fee_1h": 13086, "fee_2h": 26172, "fee_4h": 52344}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 9813, "gov_30m": 0, "fee_30m": 9813, "fee_1h": 19626, "fee_2h": 39252, "fee_4h": 78504}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 5816, "gov_30m": 4029, "fee_30m": 1787, "fee_1h": 3574, "fee_2h": 7148, "fee_4h": 14296}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 8723, "gov_30m": 6042, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 5816, "gov_30m": 2686, "fee_30m": 3130, "fee_1h": 6260, "fee_2h": 12520, "fee_4h": 25040}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 8723, "gov_30m": 4028, "fee_30m": 4695, "fee_1h": 9390, "fee_2h": 18780, "fee_4h": 37560}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 5816, "gov_30m": 1343, "fee_30m": 4473, "fee_1h": 8946, "fee_2h": 17892, "fee_4h": 35784}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 8723, "gov_30m": 2014, "fee_30m": 6709, "fee_1h": 13418, "fee_2h": 26836, "fee_4h": 53672}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 5816, "gov_30m": 672, "fee_30m": 5144, "fee_1h": 10288, "fee_2h": 20576, "fee_4h": 41152}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 8723, "gov_30m": 1007, "fee_30m": 7716, "fee_1h": 15432, "fee_2h": 30864, "fee_4h": 61728}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 5816, "gov_30m": 0, "fee_30m": 5816, "fee_1h": 11632, "fee_2h": 23264, "fee_4h": 46528}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 8723, "gov_30m": 0, "fee_30m": 8723, "fee_1h": 17446, "fee_2h": 34892, "fee_4h": 69784}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 8055, "gov_30m": 7250, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 12080, "gov_30m": 10872, "fee_30m": 1208, "fee_1h": 2416, "fee_2h": 4832, "fee_4h": 9664}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 8055, "gov_30m": 4833, "fee_30m": 3222, "fee_1h": 6444, "fee_2h": 12888, "fee_4h": 25776}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 12080, "gov_30m": 7248, "fee_30m": 4832, "fee_1h": 9664, "fee_2h": 19328, "fee_4h": 38656}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 8055, "gov_30m": 4028, "fee_30m": 4027, "fee_1h": 8054, "fee_2h": 16108, "fee_4h": 32216}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 12080, "gov_30m": 6040, "fee_30m": 6040, "fee_1h": 12080, "fee_2h": 24160, "fee_4h": 48320}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 8055, "gov_30m": 4028, "fee_30m": 4027, "fee_1h": 8054, "fee_2h": 16108, "fee_4h": 32216}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 12080, "gov_30m": 6040, "fee_30m": 6040, "fee_1h": 12080, "fee_2h": 24160, "fee_4h": 48320}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 8055, "gov_30m": 4028, "fee_30m": 4027, "fee_1h": 8054, "fee_2h": 16108, "fee_4h": 32216}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 12080, "gov_30m": 6040, "fee_30m": 6040, "fee_1h": 12080, "fee_2h": 24160, "fee_4h": 48320}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 6041, "gov_30m": 5437, "fee_30m": 604, "fee_1h": 1208, "fee_2h": 2416, "fee_4h": 4832}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 9060, "gov_30m": 8154, "fee_30m": 906, "fee_1h": 1812, "fee_2h": 3624, "fee_4h": 7248}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 6041, "gov_30m": 3625, "fee_30m": 2416, "fee_1h": 4832, "fee_2h": 9664, "fee_4h": 19328}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 9060, "gov_30m": 5436, "fee_30m": 3624, "fee_1h": 7248, "fee_2h": 14496, "fee_4h": 28992}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 6041, "gov_30m": 3021, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 9060, "gov_30m": 4530, "fee_30m": 4530, "fee_1h": 9060, "fee_2h": 18120, "fee_4h": 36240}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 6041, "gov_30m": 3021, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 9060, "gov_30m": 4530, "fee_30m": 4530, "fee_1h": 9060, "fee_2h": 18120, "fee_4h": 36240}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 6041, "gov_30m": 3021, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 9060, "gov_30m": 4530, "fee_30m": 4530, "fee_1h": 9060, "fee_2h": 18120, "fee_4h": 36240}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 5370, "gov_30m": 4833, "fee_30m": 537, "fee_1h": 1074, "fee_2h": 2148, "fee_4h": 4296}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 8053, "gov_30m": 7248, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 5370, "gov_30m": 3222, "fee_30m": 2148, "fee_1h": 4296, "fee_2h": 8592, "fee_4h": 17184}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 8053, "gov_30m": 4832, "fee_30m": 3221, "fee_1h": 6442, "fee_2h": 12884, "fee_4h": 25768}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 5370, "gov_30m": 2685, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 8053, "gov_30m": 4027, "fee_30m": 4026, "fee_1h": 8052, "fee_2h": 16104, "fee_4h": 32208}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 5370, "gov_30m": 2685, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 8053, "gov_30m": 4027, "fee_30m": 4026, "fee_1h": 8052, "fee_2h": 16104, "fee_4h": 32208}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 5370, "gov_30m": 2685, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "한부모·장애부모·장애아동·청소년부모가정", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 8053, "gov_30m": 4027, "fee_30m": 4026, "fee_1h": 8052, "fee_2h": 16104, "fee_4h": 32208}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 6715, "gov_30m": 0, "fee_30m": 6715, "fee_1h": 13430, "fee_2h": 26860, "fee_4h": 53720}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 10070, "gov_30m": 0, "fee_30m": 10070, "fee_1h": 20140, "fee_2h": 40280, "fee_4h": 80560}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 5036, "gov_30m": 0, "fee_30m": 5036, "fee_1h": 10072, "fee_2h": 20144, "fee_4h": 40288}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 7552, "gov_30m": 0, "fee_30m": 7552, "fee_1h": 15104, "fee_2h": 30208, "fee_4h": 60416}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 4476, "gov_30m": 0, "fee_30m": 4476, "fee_1h": 8952, "fee_2h": 17904, "fee_4h": 35808}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "영아종일제", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 6713, "gov_30m": 0, "fee_30m": 6713, "fee_1h": 13426, "fee_2h": 26852, "fee_4h": 53704}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 6715, "gov_30m": 6044, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 10070, "gov_30m": 9063, "fee_30m": 1007, "fee_1h": 2014, "fee_2h": 4028, "fee_4h": 8056}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 6715, "gov_30m": 0, "fee_30m": 6715, "fee_1h": 13430, "fee_2h": 26860, "fee_4h": 53720}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 10070, "gov_30m": 0, "fee_30m": 10070, "fee_1h": 20140, "fee_2h": 40280, "fee_4h": 80560}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 5036, "gov_30m": 4533, "fee_30m": 503, "fee_1h": 1006, "fee_2h": 2012, "fee_4h": 4024}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 7552, "gov_30m": 6797, "fee_30m": 755, "fee_1h": 1510, "fee_2h": 3020, "fee_4h": 6040}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 5036, "gov_30m": 0, "fee_30m": 5036, "fee_1h": 10072, "fee_2h": 20144, "fee_4h": 40288}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 7552, "gov_30m": 0, "fee_30m": 7552, "fee_1h": 15104, "fee_2h": 30208, "fee_4h": 60416}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 4476, "gov_30m": 4029, "fee_30m": 447, "fee_1h": 894, "fee_2h": 1788, "fee_4h": 3576}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 6713, "gov_30m": 6042, "fee_30m": 671, "fee_1h": 1342, "fee_2h": 2684, "fee_4h": 5368}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 4476, "gov_30m": 0, "fee_30m": 4476, "fee_1h": 8952, "fee_2h": 17904, "fee_4h": 35808}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 기본형", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 6713, "gov_30m": 0, "fee_30m": 6713, "fee_1h": 13426, "fee_2h": 26852, "fee_4h": 53704}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 8725, "gov_30m": 6044, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 13085, "gov_30m": 9063, "fee_30m": 4022, "fee_1h": 8044, "fee_2h": 16088, "fee_4h": 32176}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 8725, "gov_30m": 6044, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 13085, "gov_30m": 9063, "fee_30m": 4022, "fee_1h": 8044, "fee_2h": 16088, "fee_4h": 32176}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 8725, "gov_30m": 6044, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 13085, "gov_30m": 9063, "fee_30m": 4022, "fee_1h": 8044, "fee_2h": 16088, "fee_4h": 32176}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 8725, "gov_30m": 6044, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 13085, "gov_30m": 9063, "fee_30m": 4022, "fee_1h": 8044, "fee_2h": 16088, "fee_4h": 32176}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 8725, "gov_30m": 0, "fee_30m": 8725, "fee_1h": 17450, "fee_2h": 34900, "fee_4h": 69800}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 13085, "gov_30m": 0, "fee_30m": 13085, "fee_1h": 26170, "fee_2h": 52340, "fee_4h": 104680}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 6543, "gov_30m": 4533, "fee_30m": 2010, "fee_1h": 4020, "fee_2h": 8040, "fee_4h": 16080}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 9813, "gov_30m": 6797, "fee_30m": 3016, "fee_1h": 6032, "fee_2h": 12064, "fee_4h": 24128}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 6543, "gov_30m": 4533, "fee_30m": 2010, "fee_1h": 4020, "fee_2h": 8040, "fee_4h": 16080}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 9813, "gov_30m": 6797, "fee_30m": 3016, "fee_1h": 6032, "fee_2h": 12064, "fee_4h": 24128}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 6543, "gov_30m": 4533, "fee_30m": 2010, "fee_1h": 4020, "fee_2h": 8040, "fee_4h": 16080}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 9813, "gov_30m": 6797, "fee_30m": 3016, "fee_1h": 6032, "fee_2h": 12064, "fee_4h": 24128}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 6543, "gov_30m": 4533, "fee_30m": 2010, "fee_1h": 4020, "fee_2h": 8040, "fee_4h": 16080}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 9813, "gov_30m": 6797, "fee_30m": 3016, "fee_1h": 6032, "fee_2h": 12064, "fee_4h": 24128}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 6543, "gov_30m": 0, "fee_30m": 6543, "fee_1h": 13086, "fee_2h": 26172, "fee_4h": 52344}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 9813, "gov_30m": 0, "fee_30m": 9813, "fee_1h": 19626, "fee_2h": 39252, "fee_4h": 78504}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 5816, "gov_30m": 4029, "fee_30m": 1787, "fee_1h": 3574, "fee_2h": 7148, "fee_4h": 14296}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 8723, "gov_30m": 6042, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 5816, "gov_30m": 4029, "fee_30m": 1787, "fee_1h": 3574, "fee_2h": 7148, "fee_4h": 14296}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 8723, "gov_30m": 6042, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 5816, "gov_30m": 4029, "fee_30m": 1787, "fee_1h": 3574, "fee_2h": 7148, "fee_4h": 14296}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 8723, "gov_30m": 6042, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 5816, "gov_30m": 4029, "fee_30m": 1787, "fee_1h": 3574, "fee_2h": 7148, "fee_4h": 14296}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 8723, "gov_30m": 6042, "fee_30m": 2681, "fee_1h": 5362, "fee_2h": 10724, "fee_4h": 21448}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 5816, "gov_30m": 0, "fee_30m": 5816, "fee_1h": 11632, "fee_2h": 23264, "fee_4h": 46528}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "시간제 종합형", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 8723, "gov_30m": 0, "fee_30m": 8723, "fee_1h": 17446, "fee_2h": 34892, "fee_4h": 69784}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 8055, "gov_30m": 7250, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "가형", "child_type": "A", "price_30m": 12080, "gov_30m": 10872, "fee_30m": 1208, "fee_1h": 2416, "fee_2h": 4832, "fee_4h": 9664}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 8055, "gov_30m": 7250, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "나형", "child_type": "A", "price_30m": 12080, "gov_30m": 10872, "fee_30m": 1208, "fee_1h": 2416, "fee_2h": 4832, "fee_4h": 9664}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 8055, "gov_30m": 7250, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "다형", "child_type": "A", "price_30m": 12080, "gov_30m": 10872, "fee_30m": 1208, "fee_1h": 2416, "fee_2h": 4832, "fee_4h": 9664}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 8055, "gov_30m": 7250, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "라형", "child_type": "A", "price_30m": 12080, "gov_30m": 10872, "fee_30m": 1208, "fee_1h": 2416, "fee_2h": 4832, "fee_4h": 9664}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 8055, "gov_30m": 4028, "fee_30m": 4027, "fee_1h": 8054, "fee_2h": 16108, "fee_4h": 32216}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 1, "grade": "마형", "child_type": "A", "price_30m": 12080, "gov_30m": 6040, "fee_30m": 6040, "fee_1h": 12080, "fee_2h": 24160, "fee_4h": 48320}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 6041, "gov_30m": 5437, "fee_30m": 604, "fee_1h": 1208, "fee_2h": 2416, "fee_4h": 4832}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "가형", "child_type": "A", "price_30m": 9060, "gov_30m": 8154, "fee_30m": 906, "fee_1h": 1812, "fee_2h": 3624, "fee_4h": 7248}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 6041, "gov_30m": 5437, "fee_30m": 604, "fee_1h": 1208, "fee_2h": 2416, "fee_4h": 4832}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "나형", "child_type": "A", "price_30m": 9060, "gov_30m": 8154, "fee_30m": 906, "fee_1h": 1812, "fee_2h": 3624, "fee_4h": 7248}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 6041, "gov_30m": 5437, "fee_30m": 604, "fee_1h": 1208, "fee_2h": 2416, "fee_4h": 4832}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "다형", "child_type": "A", "price_30m": 9060, "gov_30m": 8154, "fee_30m": 906, "fee_1h": 1812, "fee_2h": 3624, "fee_4h": 7248}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 6041, "gov_30m": 5437, "fee_30m": 604, "fee_1h": 1208, "fee_2h": 2416, "fee_4h": 4832}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "라형", "child_type": "A", "price_30m": 9060, "gov_30m": 8154, "fee_30m": 906, "fee_1h": 1812, "fee_2h": 3624, "fee_4h": 7248}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 6041, "gov_30m": 3021, "fee_30m": 3020, "fee_1h": 6040, "fee_2h": 12080, "fee_4h": 24160}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 2, "grade": "마형", "child_type": "A", "price_30m": 9060, "gov_30m": 4530, "fee_30m": 4530, "fee_1h": 9060, "fee_2h": 18120, "fee_4h": 36240}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 5370, "gov_30m": 4833, "fee_30m": 537, "fee_1h": 1074, "fee_2h": 2148, "fee_4h": 4296}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "가형", "child_type": "A", "price_30m": 8053, "gov_30m": 7248, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 5370, "gov_30m": 4833, "fee_30m": 537, "fee_1h": 1074, "fee_2h": 2148, "fee_4h": 4296}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "나형", "child_type": "A", "price_30m": 8053, "gov_30m": 7248, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 5370, "gov_30m": 4833, "fee_30m": 537, "fee_1h": 1074, "fee_2h": 2148, "fee_4h": 4296}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "다형", "child_type": "A", "price_30m": 8053, "gov_30m": 7248, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 5370, "gov_30m": 4833, "fee_30m": 537, "fee_1h": 1074, "fee_2h": 2148, "fee_4h": 4296}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "라형", "child_type": "A", "price_30m": 8053, "gov_30m": 7248, "fee_30m": 805, "fee_1h": 1610, "fee_2h": 3220, "fee_4h": 6440}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "평일(월~토) 주간", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 5370, "gov_30m": 2685, "fee_30m": 2685, "fee_1h": 5370, "fee_2h": 10740, "fee_4h": 21480}, {"family": "청소년부모·한부모 0~1세 자녀", "service": "질병감염아동지원", "time_type": "야간·휴일", "children": 3, "grade": "마형", "child_type": "A", "price_30m": 8053, "gov_30m": 4027, "fee_30m": 4026, "fee_1h": 8052, "fee_2h": 16104, "fee_4h": 32208}];
+
+var sel = {
+  family: null, service: null, time_type: null,
+  child_type: null, grade: null,
+  gov_apply: null,
+  reg_children: null, usage: null, simul_count: null
+};
+
+// 특정 조건으로 엑셀 데이터 조회
+function findRow(children, grade) {
+  for (var i = 0; i < FEE_DATA.length; i++) {
+    var r = FEE_DATA[i];
+    if (r.family === sel.family &&
+        r.service === sel.service &&
+        r.time_type === sel.time_type &&
+        r.child_type === sel.child_type &&
+        r.grade === grade &&
+        r.children === children) return r;
+  }
+  return null;
+}
+
+function fmtNum(n) {
+  return Math.round(n).toLocaleString('ko-KR');
+}
+
+function makeGrid(f30, f1h, f2h, f4h, multi) {
+  var cls = multi ? 'fee-grid multi' : 'fee-grid';
+  return '<div class="' + cls + '">'
+    + '<div class="fee-box"><div class="fee-box-label">30분</div><div class="fee-box-amount">' + fmtNum(f30) + '</div><div class="fee-box-unit">원</div></div>'
+    + '<div class="fee-box"><div class="fee-box-label">1시간</div><div class="fee-box-amount">' + fmtNum(f1h) + '</div><div class="fee-box-unit">원</div></div>'
+    + '<div class="fee-box"><div class="fee-box-label">2시간</div><div class="fee-box-amount">' + fmtNum(f2h) + '</div><div class="fee-box-unit">원</div></div>'
+    + '<div class="fee-box"><div class="fee-box-label">4시간</div><div class="fee-box-amount">' + fmtNum(f4h) + '</div><div class="fee-box-unit">원</div></div>'
+    + '</div>';
+}
+
+function calcFee() {
+  // 정부지원 미적용 또는 마형이면 마형 단가 사용
+  var isGovApplied = (sel.gov_apply === 'Y' && !isGovLocked());
+  var useGrade = isGovApplied ? sel.grade : '마형';
+
+  var reg = parseInt(sel.reg_children);
+
+  // 다자녀 할인 10%: 정부지원 적용 + 마형 아님 + 등록 아동 2명 이상 (이용 방식과 무관)
+  var discount = (isGovApplied && reg >= 2) ? 0.9 : 1.0;
+
+  if (sel.usage === 'single') {
+    // 1명만 이용
+    var base = findRow(1, useGrade);
+    if (!base) return null;
+
+    return {
+      type: 'single',
+      discount: discount,
+      reg: reg,
+      isGovApplied: isGovApplied,
+      orig: {
+        fee_30m: base.fee_30m, fee_1h: base.fee_1h,
+        fee_2h: base.fee_2h, fee_4h: base.fee_4h
+      },
+      per: {
+        fee_30m: Math.round(base.fee_30m * discount),
+        fee_1h:  Math.round(base.fee_1h  * discount),
+        fee_2h:  Math.round(base.fee_2h  * discount),
+        fee_4h:  Math.round(base.fee_4h  * discount)
+      }
+    };
+
+  } else {
+    // 동시 돌봄
+    var n = parseInt(sel.simul_count);  // 2 or 3
+    var base2 = findRow(n, useGrade);
+    if (!base2) return null;
+
+    return {
+      type: 'simul',
+      n: n,
+      reg: reg,
+      discount: discount,
+      isGovApplied: isGovApplied,
+      orig: {
+        fee_30m: base2.fee_30m, fee_1h: base2.fee_1h,
+        fee_2h: base2.fee_2h, fee_4h: base2.fee_4h
+      },
+      per: {
+        fee_30m: Math.round(base2.fee_30m * discount),
+        fee_1h:  Math.round(base2.fee_1h  * discount),
+        fee_2h:  Math.round(base2.fee_2h  * discount),
+        fee_4h:  Math.round(base2.fee_4h  * discount)
+      },
+      total: {
+        fee_30m: Math.round(base2.fee_30m * discount) * n,
+        fee_1h:  Math.round(base2.fee_1h  * discount) * n,
+        fee_2h:  Math.round(base2.fee_2h  * discount) * n,
+        fee_4h:  Math.round(base2.fee_4h  * discount) * n
+      }
+    };
+  }
+}
+
+function needsSimulCount() {
+  return sel.usage === 'simultaneous' && parseInt(sel.reg_children) === 3;
+}
+
+function isComplete() {
+  if (!sel.family || !sel.service || !sel.time_type ||
+      !sel.child_type || !sel.grade || !sel.gov_apply ||
+      !sel.reg_children || !sel.usage) return false;
+  if (needsSimulCount() && !sel.simul_count) return false;
+  return true;
+}
+
+function countMissing() {
+  var fields = ['family','service','time_type','child_type','grade','gov_apply','reg_children','usage'];
+  var missing = 0;
+  for (var i = 0; i < fields.length; i++) {
+    if (!sel[fields[i]]) missing++;
+  }
+  if (needsSimulCount() && !sel.simul_count) missing++;
+  return missing;
+}
+
+function render() {
+  var wrapper = document.getElementById('result-wrapper');
+
+  // 동시돌봄 인원 서브옵션 표시/숨김
+  var simulWrap = document.getElementById('simul-count-wrap');
+  if (sel.usage === 'simultaneous' && sel.reg_children === '3') {
+    simulWrap.classList.remove('hidden');
+  } else {
+    simulWrap.classList.add('hidden');
+    sel.simul_count = null;
+    document.querySelectorAll('[data-field="simul_count"]').forEach(function(c) {
+      c.classList.remove('selected');
+    });
+  }
+
+  // 동시돌봄인데 등록 2명이면 simul_count 자동 2
+  if (sel.usage === 'simultaneous' && sel.reg_children === '2') {
+    sel.simul_count = '2';
+  }
+
+  if (!isComplete()) {
+    var m = countMissing();
+    wrapper.innerHTML = '<div class="incomplete-prompt"><div class="icon">🧮</div>' + m + '개 조건을 더 선택하면 이용요금이 자동 계산됩니다.</div>';
+    return;
+  }
+
+  var result = calcFee();
+  if (!result) {
+    wrapper.innerHTML = '<div class="no-result">선택하신 조건에 해당하는 요금 정보가 없습니다.<br><small style="font-weight:400;font-size:13px">요금표에 없는 조합입니다. 선택 항목을 다시 확인해 주세요.</small></div>';
+    return;
+  }
+
+  var timeLabel = sel.time_type;
+  var gradeLabel = sel.grade;
+  var govLabel = sel.gov_apply === 'Y' ? '정부지원 적용' : '정부지원 미적용';
+
+  var html = '<div class="result-card">';
+  html += '<div class="result-header">';
+  html += '<div class="result-header-title">계산 결과</div>';
+  html += '<div class="result-tags">';
+  html += '<span class="result-tag">' + sel.family + '</span>';
+  html += '<span class="result-tag">' + sel.service + '</span>';
+  html += '<span class="result-tag">' + timeLabel + '</span>';
+  html += '<span class="result-tag">' + sel.child_type + '형</span>';
+  html += '<span class="result-tag">' + gradeLabel + '</span>';
+  if (sel.gov_apply === 'N') {
+    html += '<span class="result-tag warn">' + govLabel + '</span>';
+  } else {
+    html += '<span class="result-tag">' + govLabel + '</span>';
+  }
+  html += '</div></div>';
+  html += '<div class="result-body">';
+
+  if (result.type === 'single') {
+    var reg = result.reg;
+    var disc = result.discount;
+    var isGov = result.isGovApplied;
+
+    if (reg >= 2 && isGov) {
+      html += '<div class="info-box green">✅ <strong>다자녀 할인 10% 적용</strong> — 등록 ' + reg + '명, 1명만 이용 + 정부지원 적용<br>1시간 기준 ' + fmtNum(result.orig.fee_1h) + '원 → <strong>' + fmtNum(result.per.fee_1h) + '원</strong></div>';
+    } else if (reg >= 2 && !isGov) {
+      html += '<div class="info-box yellow">⚠️ <strong>다자녀 할인 미적용</strong> — 정부지원 미적용 시 다자녀 할인은 제외됩니다. ' + noGovWord() + ' 기준으로 계산합니다.</div>';
+    } else if (reg === 1 && isGov) {
+      html += '<div class="info-box gray">ℹ️ 등록 아동이 1명이라 다자녀 할인 대상이 아닙니다. (등록 아동 2명 이상 + 정부지원 적용 시 10% 할인)</div>';
+    }
+
+    html += '<div class="fee-section-label">본인부담금 (1명 이용)</div>';
+    html += makeGrid(result.per.fee_30m, result.per.fee_1h, result.per.fee_2h, result.per.fee_4h, false);
+
+  } else {
+    var n = result.n;
+    var isGov2 = result.isGovApplied;
+    var govNote = isGov2 ? '' : ' (' + noGovWord() + ' 적용)';
+
+    html += '<div class="info-box green">🔄 <strong>동시 돌봄 ' + n + '명</strong> — 동시돌봄 할인 단가 적용' + govNote + '</div>';
+    if (result.discount < 1) {
+      html += '<div class="info-box green">✅ <strong>다자녀 할인 10% 추가 적용</strong> — 등록 ' + result.reg + '명 + 정부지원 적용 (동시돌봄 단가에서 10% 추가 할인)<br>1인 1시간 기준 ' + fmtNum(result.orig.fee_1h) + '원 → <strong>' + fmtNum(result.per.fee_1h) + '원</strong></div>';
+    } else {
+      html += '<div class="info-box yellow">⚠️ <strong>다자녀 할인 미적용</strong> — 정부지원 미적용(마형 포함) 시 다자녀 할인은 제외됩니다.</div>';
+    }
+    html += '<div class="fee-section-label">1인 단가 본인부담금</div>';
+    html += makeGrid(result.per.fee_30m, result.per.fee_1h, result.per.fee_2h, result.per.fee_4h, false);
+    html += '<div class="fee-section-label multi">' + n + '명 합계 본인부담금</div>';
+    html += makeGrid(result.total.fee_30m, result.total.fee_1h, result.total.fee_2h, result.total.fee_4h, true);
+  }
+
+  html += '<div class="notice"><ul>';
+  html += '<li>2027년 기준 <strong>본인부담금</strong>(정부지원금 제외 실납부액)입니다.</li>';
+  html += '<li>1시간·2시간·4시간 금액은 요금표의 30분 금액 × 2·4·8로 계산한 값입니다.</li>';
+  html += '<li>다자녀 할인(10%)은 정부지원 적용 이용 시에만, 등록 아동 2명 이상인 경우 적용됩니다. (1명 이용·동시 돌봄 모두 해당)</li>';
+  html += '<li>동시 돌봄은 같은 날·같은 시간·동일 선생님이 돌보는 경우에만 해당됩니다.</li>';
+  html += '<li>마형 또는 정부지원 미적용 이용 시 다자녀 할인은 적용되지 않습니다.</li>';
+  html += '<li>실제 청구 금액은 기관에 따라 소액 차이가 날 수 있습니다.</li>';
+  html += '</ul></div>';
+  html += '</div></div>';
+
+  wrapper.innerHTML = html;
+}
+
+// 정부지원시간 적용이 불가능해 '미적용'으로 고정되는 조합 (요금표 데이터에서 자동 판별)
+// 같은 조건의 마형 단가와 금액이 같으면 정부지원이 없는 구간으로 봅니다.
+var LOCK_MAP = {};
+(function buildLockMap() {
+  var idx = {};
+  FEE_DATA.forEach(function(r) {
+    idx[[r.family, r.service, r.time_type, r.children, r.child_type, r.grade].join('|')] = r;
+  });
+  FEE_DATA.forEach(function(r) {
+    if (r.grade === '마형') return;
+    var ma = idx[[r.family, r.service, r.time_type, r.children, r.child_type, '마형'].join('|')];
+    var same = !!ma && ma.fee_30m === r.fee_30m;
+    var key = [r.family, r.service, r.child_type, r.grade].join('|');
+    LOCK_MAP[key] = (LOCK_MAP[key] === undefined) ? same : (LOCK_MAP[key] && same);
+  });
+})();
+
+function isGovLocked() {
+  if (sel.grade === '마형') return true;
+  if (!sel.family || !sel.service || !sel.child_type || !sel.grade) return false;
+  return LOCK_MAP[[sel.family, sel.service, sel.child_type, sel.grade].join('|')] === true;
+}
+
+function isDiseaseService() {
+  return sel.service === '질병감염아동지원';
+}
+
+function noGovWord() {
+  return sel.service === '질병감염아동지원' ? '50% 금액' : '마형 단가';
+}
+
+// 요금표에 한 가지 아동 유형만 있으면 자동 선택하고, 없는 유형은 비활성화
+var ONLY_CHILD_TYPE = null;
+function initChildTypes() {
+  var present = {};
+  FEE_DATA.forEach(function(r) { present[r.child_type] = true; });
+  var types = Object.keys(present);
+  document.querySelectorAll('[data-field="child_type"]').forEach(function(c) {
+    if (!present[c.dataset.value]) c.classList.add('unavailable');
+  });
+  var hint = document.getElementById('child-type-hint');
+  if (types.length === 1) {
+    ONLY_CHILD_TYPE = types[0];
+    sel.child_type = types[0];
+    document.querySelectorAll('[data-field="child_type"]').forEach(function(c) {
+      c.classList.toggle('selected', c.dataset.value === types[0]);
+    });
+    hint.textContent = '2027 요금표는 ' + types[0] + '형만 공개되어 있어 ' + types[0] + '형으로 계산합니다. (나머지 유형은 공개되면 추가 예정)';
+  } else {
+    hint.textContent = '';
+  }
+}
+
+var govAutoLocked = false;
+var govBeforeLock = null;
+
+function updateGovNote() {
+  var el = document.getElementById('gov-note');
+  var msg = '';
+  if (isGovLocked()) {
+    if (isDiseaseService()) {
+      msg = '질병감염아동지원은 이 판정부터 정부지원시간이 적용되지 않으며, 이용요금의 50% 금액으로 고정됩니다.';
+    } else {
+      msg = '마형은 정부지원시간이 적용되지 않아 미적용으로 고정됩니다.';
+    }
+  } else if (isDiseaseService() && sel.grade && sel.child_type) {
+    msg = '질병감염아동지원은 정부지원시간을 적용해 할인받거나, 미적용하고 이용요금의 50% 금액으로 이용할 수 있습니다.';
+  }
+  if (msg) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  } else {
+    el.textContent = '';
+    el.classList.add('hidden');
+  }
+}
+
+// 가정유형/서비스유형/아동유형/판정이 바뀔 때마다 정부지원 적용 여부 잠금 상태를 맞춤
+function syncGovLock() {
+  var chips = document.querySelectorAll('[data-field="gov_apply"]');
+  if (isGovLocked()) {
+    if (!govAutoLocked) { govBeforeLock = sel.gov_apply; govAutoLocked = true; }
+    sel.gov_apply = 'N';
+    chips.forEach(function(c) {
+      c.classList.toggle('selected', c.dataset.value === 'N');
+      c.classList.toggle('unavailable', c.dataset.value === 'Y');
+    });
+  } else {
+    chips.forEach(function(c) { c.classList.remove('unavailable'); });
+    if (govAutoLocked) {
+      sel.gov_apply = govBeforeLock;
+      govAutoLocked = false;
+      chips.forEach(function(c) { c.classList.toggle('selected', c.dataset.value === sel.gov_apply); });
+    }
+  }
+  updateGovNote();
+}
+
+// 등록 1명이면 동시돌봄 비활성, 등록 아동 수가 바뀌면 동시돌봄 인원 선택 초기화
+function handleRegChildrenSync() {
+  var reg = sel.reg_children;
+  var simulBtn = document.querySelector('[data-field="usage"][data-value="simultaneous"]');
+  if (reg === '1') {
+    simulBtn.classList.add('unavailable');
+    if (sel.usage === 'simultaneous') {
+      sel.usage = null;
+      document.querySelectorAll('[data-field="usage"]').forEach(function(c) { c.classList.remove('selected'); });
+    }
+  } else {
+    simulBtn.classList.remove('unavailable');
+  }
+  sel.simul_count = null;
+  document.querySelectorAll('[data-field="simul_count"]').forEach(function(c) { c.classList.remove('selected'); });
+}
+
+document.querySelectorAll('[data-field]').forEach(function(chip) {
+  chip.addEventListener('click', function() {
+    if (this.classList.contains('unavailable')) return;
+    var field = this.dataset.field;
+    var val = this.dataset.value;
+    if (field === 'gov_apply' && isGovLocked()) return;
+    if (field === 'child_type' && ONLY_CHILD_TYPE) return;
+
+    // 같은 그룹 선택 해제
+    document.querySelectorAll('[data-field="' + field + '"]').forEach(function(c) {
+      c.classList.remove('selected');
+    });
+
+    // 토글
+    if (sel[field] === val) {
+      sel[field] = null;
+    } else {
+      this.classList.add('selected');
+      sel[field] = val;
+    }
+
+    if (field === 'family' || field === 'service' || field === 'child_type' || field === 'grade') syncGovLock();
+    if (field === 'reg_children') handleRegChildrenSync();
+
+    render();
+  });
+});
+
+initChildTypes();
+syncGovLock();
+render();
+
+// ── 상단 메뉴(탭) 전환: 주소 끝에 #이름을 붙여 바로 열 수 있음 (예: ...html#faq)
+var TABS = ['guide', 'apply', 'calc', 'faq', 'notice'];
+function showTab(name) {
+  if (TABS.indexOf(name) < 0) name = 'calc';
+  TABS.forEach(function(t) {
+    document.getElementById('panel-' + t).classList.toggle('active', t === name);
+  });
+  document.querySelectorAll('.nav-tab').forEach(function(a) {
+    var on = a.dataset.tab === name;
+    a.classList.toggle('active', on);
+    if (on) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
+  });
+  window.scrollTo(0, 0);
+}
+function tabFromHash() {
+  return (window.location.hash || '').replace('#', '');
+}
+window.addEventListener('hashchange', function() { showTab(tabFromHash()); });
+showTab(tabFromHash());
+</script>
+</body>
+</html>
